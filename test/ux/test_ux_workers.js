@@ -942,7 +942,7 @@ import { WidgetOccurrence } from "../../src/ux/framework/workers/widget_occurren
         }
       };
       buttonWidget.onConnect(returnedProcess, "");
-      buttonWidget.dataInit();
+      buttonWidget.dataInit({});
       buttonWidget.dataUpdate(widgetInstance.data);
 
       element.refresh(buttonWidget);

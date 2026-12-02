@@ -126,6 +126,7 @@
         "html:spellcheck",
         "html:tabindex",
         "html:type",
+        "show-input-hint",
         "label-position",
         "value"
       );
@@ -309,6 +310,11 @@
 
     it("should have default size", function () {
       assert.equal(defaultValues["html:size"], "20", "Default value of size should be '20'.");
+    });
+
+    it("should default show-input-hint to as-placeholder", function () {
+      assert.equal(defaultValues["show-input-hint"], "as-placeholder", "Default value of show-input-hint should be as-placeholder.");
+      assert.equal(tester.widget.data["show-input-hint"], "as-placeholder", "Widget data show-input-hint should be as-placeholder after dataInit().");
     });
 
     it("should have default label-text, label-position, and changebutton values", function () {
@@ -1666,6 +1672,108 @@
         assert.isAtMost(labelWidth, elementWidth, "Label should not exceed text field width.");
       });
     });
+
+    it("should not apply formatter placeholder when widget type is not text", function () {
+      return asyncRun(function () {
+        tester.createWidget();
+        let widget = tester.widget;
+        const mockFormatterApi = {
+          "getInputFormat": function () {
+            return "MM/DD/YYYY";
+          }
+        };
+        widget.data.formatterApi = mockFormatterApi;
+        tester.dataUpdate({
+          "html:type": "email",
+          "value": ""
+        });
+      }).then(function () {
+        assert(!element.hasAttribute("placeholder"), "Formatter placeholder should not be applied for non-text input types.");
+      });
+    });
+
+
+    it("should not apply formatter placeholder when show-input-hint is none", function () {
+      return asyncRun(function () {
+        tester.createWidget();
+        tester.widget.data.formatterApi = {
+          "getInputFormat": function () {
+            return "MM/DD/YYYY";
+          }
+        };
+        tester.dataUpdate({
+          "html:type": "text",
+          "show-input-hint": "none",
+          "value": ""
+        });
+      }).then(function () {
+        assert(!element.hasAttribute("placeholder"), "Formatter placeholder should not be applied when show-input-hint is none.");
+      });
+    });
+
+    it("should keep the existing placeholder when show-input-hint is changed to an invalid value", function () {
+      return asyncRun(function () {
+        tester.createWidget();
+        tester.widget.data.formatterApi = {
+          "getInputFormat": function () {
+            return "MM/DD/YYYY";
+          }
+        };
+        tester.dataUpdate({
+          "html:type": "text",
+          "value": ""
+        });
+      }).then(function () {
+        assert.equal(element.getAttribute("placeholder"), "MM/DD/YYYY", "Formatter placeholder should be applied initially.");
+        return asyncRun(function () {
+          tester.dataUpdate({ "show-input-hint": "@#$%^&*" });
+        });
+      }).then(function () {
+        assert.equal(element.getAttribute("placeholder"), "MM/DD/YYYY", "An invalid show-input-hint value should not remove the existing placeholder.");
+      });
+    });
+
+    it("should handle placeholder reset workflow: initial to custom to reset to custom again", function () {
+      return asyncRun(function () {
+        tester.createWidget();
+        let widget = tester.widget;
+        const mockFormatterApi = {
+          "getInputFormat": function () {
+            return "MM/DD/YYYY";
+          }
+        };
+        widget.data.formatterApi = mockFormatterApi;
+        tester.dataUpdate({
+          "html:type": "text",
+          "value": ""
+        });
+      }).then(function () {
+        assert.equal(element.getAttribute("placeholder"), "MM/DD/YYYY", "Formatter placeholder should be applied.");
+        return asyncRun(function () {
+          tester.dataUpdate({
+            "html:placeholder": "Enter date here"
+          });
+        });
+      }).then(function () {
+        assert.equal(element.getAttribute("placeholder"), "Enter date here", "Custom placeholder should be set.");
+        return asyncRun(function () {
+          tester.dataUpdate({
+            "html:placeholder": {}
+          });
+        });
+      }).then(function () {
+        assert.equal(element.getAttribute("placeholder"), "MM/DD/YYYY", "Formatter placeholder should be reapplied.");
+        return asyncRun(function () {
+          tester.dataUpdate({
+            "html:placeholder": "Another placeholder"
+          });
+        });
+      }).then(function () {
+        assert.equal(element.getAttribute("placeholder"), "Another placeholder", "New custom placeholder should be set.");
+      });
+    });
+
+
   });
 
   describe("showError()", function () {
@@ -2163,6 +2271,80 @@
         expect(element.getAttribute("tabindex"), "Tabindex should reset to default 0 after reuse.").to.equal("0");
       });
     });
+  });
+
+  describe("Formatting and deformatting value via formatterApi", function () {
+    let element, widget;
+
+    const formatterApi = {
+      "format": function (value) {
+        return "F:" + value;
+      },
+      "parse": function (value) {
+        return value.replace(/^F:/, "");
+      }
+    };
+
+    before(function () {
+      tester.createWidget(null, null, null, null, { "getFormatter": () => formatterApi });
+      element = tester.element;
+      widget = tester.widget;
+    });
+
+    it("should display formatted value in the span when formatter is provided", function () {
+      return asyncRun(function () {
+        tester.dataUpdate({
+          "value": "Click Me"
+        });
+      }).then(function () {
+        expect(element.value, "Span should show the formatted value.").to.equal("F:Click Me");
+      });
+    });
+
+    it("should display raw value when formatterApi is not set", function () {
+      return asyncRun(function () {
+        widget.data.formatterApi = null;
+        tester.dataUpdate({
+          "value": "Click Me"
+        });
+      }).then(function () {
+        expect(element.value, "Span should show the raw value when no formatter is available.").to.equal("Click Me");
+      });
+    });
+
+    it("should keep raw value and show format error when formatter throws", function () {
+      return asyncRun(function () {
+        widget.data.formatterApi = {
+          "format": function () {
+            throw new Error("Format failed");
+          },
+          "parse": function (value) {
+            return value;
+          }
+        };
+        tester.dataUpdate({
+          "value": "Submit"
+        });
+      }).then(function () {
+        expect(element.value, "Span should keep raw value when formatter throws.").to.equal("Submit");
+        expect(element, "Element should have u-format-invalid class.").to.have.class("u-format-invalid");
+        assert(!element.querySelector("span.u-error-icon").hasAttribute("hidden"), "Error icon should be visible when formatter throws.");
+        assert.equal(element.querySelector("span.u-error-icon").getAttribute("title"), "ERROR: Internal value cannot be represented by control. Either correct value or contact your system administrator.", "Error icon title should match format error message.");
+      });
+    });
+
+    it("should return the raw unformatted value from getValue() even when formatter is active", function () {
+      return asyncRun(function () {
+        widget.data.formatterApi = formatterApi;
+        tester.dataUpdate({
+          "value": "Submit"
+        });
+      }).then(function () {
+        expect(element.value, "Span should display the formatted value.").to.equal("F:Submit");
+        expect(widget.getValue(), "getValue() should return the raw value, not formatted.").to.equal("Submit");
+      });
+    });
+
   });
 
 })();

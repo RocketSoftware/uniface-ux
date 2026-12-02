@@ -24,6 +24,18 @@ The widget has been extended to provide dedicated slots for prefix and suffix co
 
 The TextField widget supports an optional action button rendered alongside the input field as a sub-widget. This button uses the UX.Button widget and provides users with enhanced interactivity.
 
+### Locale Formatter Support
+
+The `TextField` widget supports locale-aware formatting when a formatter is available from the bound data context.
+
+Locale formatting is applied only for `html:type=text`. Specialized input types such as `date`, `datetime-local`, `time`, `email`, `password`, `tel`, and `url` use their native handling and are not passed through the formatter.
+
+When formatting is active, the displayed text can be formatted for the user, while values returned to Uniface are converted back to their raw form.
+
+#### `show-input-hint`
+
+`show-input-hint` is a choice with `none` and `as-placeholder` values. It defaults to `as-placeholder`. When set to `as-placeholder`, the formatter's input format is used as the placeholder for text input when no explicit `html:placeholder` is set. `none` suppresses the formatter hint. An explicit `html:placeholder` always takes precedence.
+
 ## Documentation
 
 1. [Uniface Widget](https://docs.rocketsoftware.com/csh?context=60014&pubname=uniface2_104)

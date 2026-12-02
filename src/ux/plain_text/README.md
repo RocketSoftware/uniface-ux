@@ -4,6 +4,13 @@
 
 The `PlainText` widget displays unformatted, plain text content in the user interface. It is explicitly configured as non-editable, ensuring users cannot modify its content. Although not implemented using any Fluent Web Component, it works well with Fluent Design System.
 
+## Locale Formatter Support
+
+
+The `PlainText` widget provides locale-aware value formatting when a formatter is available in the bound data context.
+Formatting is applied prior to rendering, which primarily impacts display modes that incorporate the underlying value into the output.
+As a display-only widget, PlainText applies locale formatting strictly for presentation purposes, without altering the underlying data.
+
 ## Documentation
 
 1. [Uniface Widget](https://docs.rocketsoftware.com/csh?context=60009&pubname=uniface2_104)  

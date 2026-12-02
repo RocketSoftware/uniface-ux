@@ -566,6 +566,207 @@
 
     });
 
+    // ─────────────────────────────────────────────────────────────────────────
+    describe("AttributePlaceholderFormatter constructor()", function () {
+
+      it("should register a setter for 'html:placeholder'", function () {
+        const worker = new TextField.AttributePlaceholderFormatter(MockWidgetClass);
+        expect(MockWidgetClass.setters["html:placeholder"], "Setter for 'html:placeholder' should be registered as an array.").to.be.an("array");
+        expect(MockWidgetClass.setters["html:placeholder"], "Setter array should contain the worker.").to.include(worker);
+      });
+
+      it("should register a setter for 'html:type'", function () {
+        const worker = new TextField.AttributePlaceholderFormatter(MockWidgetClass);
+        expect(MockWidgetClass.setters["html:type"], "Setter for 'html:type' should be registered as an array.").to.be.an("array");
+        expect(MockWidgetClass.setters["html:type"], "Setter array should contain the worker.").to.include(worker);
+      });
+
+      it("should register a setter for 'show-input-hint'", function () {
+        const worker = new TextField.AttributePlaceholderFormatter(MockWidgetClass);
+        expect(MockWidgetClass.setters["show-input-hint"], "Setter for 'show-input-hint' should be registered as an array.").to.be.an("array");
+        expect(MockWidgetClass.setters["show-input-hint"], "Setter array should contain the worker.").to.include(worker);
+      });
+
+      it("should not register any default values", function () {
+        new TextField.AttributePlaceholderFormatter(MockWidgetClass);
+        expect(MockWidgetClass.defaultValues, "defaultValues should remain empty.").to.deep.equal({});
+      });
+
+    });
+
+    // ─────────────────────────────────────────────────────────────────────────
+    describe("AttributePlaceholderFormatter refresh()", function () {
+
+      let worker;
+      let instance;
+
+      /** Returns a formatterApi mock whose getInputFormat() yields the given string. */
+      function makeFormatterApi(format) {
+        return {
+          "getInputFormat": function () {
+            return format;
+          }
+        };
+      }
+
+      beforeEach(function () {
+        worker = new TextField.AttributePlaceholderFormatter(MockWidgetClass);
+      });
+
+      afterEach(function () {
+        if (instance) {
+          const el = instance.elements.widget;
+          if (el.parentNode) {
+            el.parentNode.removeChild(el);
+          }
+          instance = null;
+        }
+      });
+
+      it("should set element.placeholder from formatterApi when no explicit placeholder is provided", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "show-input-hint": "as-placeholder",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "placeholder should be derived from formatterApi.getInputFormat() when no explicit placeholder is set.").to.equal("MM/DD/YYYY");
+      });
+
+      it("should not set element.placeholder when show-input-hint is none", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "show-input-hint": "none",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        worker.refresh(instance);
+        expect(instance.elements.widget.hasAttribute("placeholder"),
+          "placeholder should not be derived from formatterApi when show-input-hint is none.").to.be.false;
+      });
+
+      it("should ignore an unknown garbage value and not set any placeholder", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "show-input-hint": "@#$%^&*",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        worker.refresh(instance);
+        expect(instance.elements.widget.hasAttribute("placeholder"),
+          "placeholder should not be derived from formatterApi when show-input-hint has garbage value.").to.be.false;
+      });
+
+      it("should not set element.placeholder when show-input-hint is absent from worker data", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        worker.refresh(instance);
+        expect(instance.elements.widget.hasAttribute("placeholder"),
+          "placeholder should only be derived for the as-placeholder choice.").to.be.false;
+      });
+
+      it("should not overwrite an explicit empty-string placeholder with the formatter default", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "html:placeholder": "",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        instance.elements.widget["placeholder"] = "";
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "An explicit '' placeholder should be honored (no formatter fallback).").to.equal("");
+      });
+
+      it("should set element.placeholder from formatterApi when placeholder is an empty object", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "html:placeholder": {},
+          "show-input-hint": "as-placeholder",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "placeholder should be derived from formatterApi when the explicit placeholder is an empty object.").to.equal("MM/DD/YYYY");
+      });
+
+      it("should not overwrite an explicit null placeholder with the formatter default", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "html:placeholder": null,
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        const before = instance.elements.widget["placeholder"];
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "An explicit null placeholder should be honored (no formatter fallback).").to.equal(before);
+      });
+
+      it("should not overwrite an explicit placeholder string", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "html:placeholder": "Enter name",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        instance.elements.widget["placeholder"] = "Enter name";
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "An explicit placeholder string should not be overwritten by the formatter default.").to.equal("Enter name");
+      });
+
+      it("should not set element.placeholder when html:type is not 'text'", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "email",
+          "show-input-hint": "as-placeholder",
+          "formatterApi": makeFormatterApi("MM/DD/YYYY")
+        });
+        const before = instance.elements.widget["placeholder"];
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "placeholder should be unchanged for non-text types.").to.equal(before);
+      });
+
+      it("should not set element.placeholder when formatterApi is absent", function () {
+        instance = createMockWidgetInstance({ "html:type": "text" });
+        const before = instance.elements.widget["placeholder"];
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "placeholder should be unchanged when no formatterApi is present.").to.equal(before);
+      });
+
+      it("should not set element.placeholder when formatterApi.getInputFormat is missing", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "formatterApi": {}
+        });
+        const before = instance.elements.widget["placeholder"];
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "placeholder should be unchanged when formatterApi.getInputFormat is not a function.").to.equal(before);
+      });
+
+      it("should not set element.placeholder when formatterApi.getInputFormat is not a function", function () {
+        instance = createMockWidgetInstance({
+          "html:type": "text",
+          "formatterApi": {
+            "getInputFormat": "not a function"
+          }
+        });
+        const before = instance.elements.widget["placeholder"];
+        worker.refresh(instance);
+        expect(instance.elements.widget["placeholder"],
+          "placeholder should be unchanged when formatterApi.getInputFormat is not a function.").to.equal(before);
+      });
+
+      it("should not throw when refresh is called with an empty data object", function () {
+        instance = createMockWidgetInstance({});
+        expect(function () {
+          worker.refresh(instance);
+        }, "refresh() should not throw when data is empty.").to.not.throw();
+      });
+
+    });
+
   });
 
 }());

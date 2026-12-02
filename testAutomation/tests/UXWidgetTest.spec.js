@@ -36,6 +36,12 @@ test('AttributeSlot Worker Unit Tests', async ({ page }) => {
     await homePage.checkFailuresEncountered(newPage, test);
 });
 
+test('AttributeStringWorker Unit Tests', async ({ page }) => {
+    const newPage = await indexPage.openNewPage(indexPage.attributeStringWorkerUnitTestLink);
+    const extractedText = await homePage.checkElementVisibilityAndExtractText(newPage, homePage.resultsFooterText);
+    await homePage.checkFailuresEncountered(newPage, test);
+});
+
 test('AttributeTheme Worker Unit Tests', async ({ page }) => {
     const newPage = await indexPage.openNewPage(indexPage.attributeThemeUnitTestLink);
     const extractedText = await homePage.checkElementVisibilityAndExtractText(newPage, homePage.resultsFooterText);
@@ -68,6 +74,12 @@ test('HeaderFooter Unit Tests', async ({ page }) => {
 
 test('Layout Web Component Unit Tests', async ({ page }) => {
     const newPage = await indexPage.openNewPage(indexPage.layoutWebComponentUnitTestLink);
+    const extractedText = await homePage.checkElementVisibilityAndExtractText(newPage, homePage.resultsFooterText);
+    await homePage.checkFailuresEncountered(newPage, test);
+});
+
+test('PlainText Unit Tests', async ({ page }) => {
+    const newPage = await indexPage.openNewPage(indexPage.plainTextUnitTestLink);
     const extractedText = await homePage.checkElementVisibilityAndExtractText(newPage, homePage.resultsFooterText);
     await homePage.checkFailuresEncountered(newPage, test);
 });

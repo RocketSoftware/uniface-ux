@@ -4,6 +4,12 @@
 
 The `Button` widget is a clickable control that triggers an action or event when pressed. It allows users to initiate commands or submit data. The widget is implemented using the Fluent Web Component `fluent-button` and follows the Fluent Design System.
 
+## Locale Formatter Support
+
+The `Button` widget supports locale-aware formatting for the displayed button text when a formatter is available from the bound data context.
+
+Formatting is applied only to the text shown in the UI. The underlying widget value remains unchanged and is still handled as the raw value.
+
 ## Documentation
 
 1. [Uniface Widget](https://docs.rocketsoftware.com/csh?context=60000&pubname=uniface2_104)

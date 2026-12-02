@@ -131,7 +131,7 @@
     let element;
 
     beforeEach(function () {
-      tester.dataInit();
+      tester.dataInit({});
       element = tester.element;
       assert(element, "Widget top element is not defined!");
     });

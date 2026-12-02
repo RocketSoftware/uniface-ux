@@ -153,6 +153,17 @@ export class Widget extends Base {
   }
 
   /**
+   * Determines whether the value of the widget is formatted/deformatted through the formatterApi.
+   * Default is no formatting. Redefine on widget classes that support formatting.
+   * @static
+   * @param {UData} _properties
+   * @returns {boolean}
+   */
+  static shouldApplyFormatter(_properties) {
+    return false;
+  }
+
+  /**
    * Returns an array of property ids that are supported by the widget.
    * Excludes the "class" property.
    * @static
@@ -317,11 +328,15 @@ export class Widget extends Base {
   }
 
   /**
-   * Initiates the widget after it has been bound to a new data object.
+   * Initializes the widget after it has been bound to a new data object.
+   * Creates the widget's data context with a unique ID and formatter API,
+   * then initializes all sub-widgets with their default property values.
+   * @param {UDataDefinition} dataObject - The data object containing widget initialization data and formatter.
    */
-  dataInit() {
+  dataInit(dataObject) {
     this.data = {};
     this.data.id = Math.random();
+    this.data.formatterApi = dataObject?.getFormatter?.() ?? null;
 
     /** @type {object} */
     let widgetClass = this.constructor;
@@ -329,7 +344,7 @@ export class Widget extends Base {
 
     // Get deep copy of default property values.
     /** @type {UData} */
-    let data = globalThis.structuredClone(widgetClass.defaultValues);
+    const data = globalThis.structuredClone(widgetClass.defaultValues);
 
     // Iterate sub-widgets and call their dataInit() followed by their dataUpdate() with default values targeted at the sub-widgets.
     Object.keys(this.subWidgets).forEach((subWidgetId) => {

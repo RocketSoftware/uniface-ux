@@ -85,7 +85,7 @@ export class TestWidget extends Widget {
       TestWidget.reportUnsupportedTriggerWarnings = true;
       returnedProcess = TestWidget.processLayout(testWidget, umockup.createUxDefinitions(createDefinitions(), true));
       testWidget.onConnect(returnedProcess);
-      testWidget.dataInit();
+      testWidget.dataInit({});
     });
 
     it("processLayout()", function () {
@@ -188,7 +188,7 @@ export class TestWidget extends Widget {
 
       const defaultTestWidget = new TestWidget;
       defaultTestWidget.onConnect(returnedProcess);
-      defaultTestWidget.dataInit();
+      defaultTestWidget.dataInit({});
 
       // Expect widget properties to differ from the initial Widget.
       expect(defaultTestWidget.data).to.not.eql(testWidget.data);
@@ -281,7 +281,7 @@ export class TestWidget extends Widget {
         widget = new TestWidgetNoUIBlocking;
         returnedProcess = TestWidgetNoUIBlocking.processLayout(widget, definitions);
         widget.onConnect(returnedProcess);
-        widget.dataInit();
+        widget.dataInit({});
       });
 
       it("blockUI() does not warn or set uiblocked when no setter is registered", function () {

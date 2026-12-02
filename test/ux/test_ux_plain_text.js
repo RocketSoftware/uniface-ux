@@ -1827,6 +1827,85 @@
     });
   });
 
+  describe("Formatting and deformatting value via formatterApi", function () {
+    let element;
+
+    const formatterApi = {
+      "format": function (value) {
+        return "F:" + value;
+      },
+      "parse": function (value) {
+        return value.replace(/^F:/, "");
+      }
+    };
+
+    before(function () {
+      tester.createWidget(null, null, null, null, { "getFormatter": () => formatterApi });
+      element = tester.element;
+    });
+
+    it("should display formatted value in the control span when formatter is provided", function () {
+      return asyncRun(function () {
+        tester.dataUpdate({
+          "value": "Hello"
+        });
+      }).then(function () {
+        const control = element.querySelector(".u-control");
+        assert.equal(control.textContent, "F:Hello", "Control should show the formatted value.");
+      });
+    });
+
+    it("should display raw value when formatterApi is not set", function () {
+      return asyncRun(function () {
+        tester.widget.data.formatterApi = null;
+        tester.dataUpdate({
+          "value": "Hello"
+        });
+      }).then(function () {
+        const control = element.querySelector(".u-control");
+        assert.equal(control.textContent, "Hello", "Control should show the raw value when no formatter is available.");
+      });
+    });
+
+    it("should add format error class and keep raw value when formatter throws an Error", function () {
+      return asyncRun(function () {
+        tester.widget.data.formatterApi = {
+          "format": function () {
+            throw new Error("Format failed");
+          }
+        };
+        tester.dataUpdate({
+          "value": "World"
+        });
+      }).then(function () {
+        const control = element.querySelector(".u-control");
+        assert.equal(control.textContent, "World", "Control should keep raw value when formatter throws.");
+        assert.equal(element.querySelector("span.u-error-icon").className, "u-error-icon ms-Icon ms-Icon--AlertSolid", "Widget element doesn't have class u-error-icon ms-Icon ms-Icon--AlertSolid.");
+      }).then(function () {
+        // Clear format error state for subsequent tests.
+        tester.widget.data.formatterApi = null;
+        tester.dataUpdate({
+          "format-error": false,
+          "format-error-message": ""
+        });
+      });
+    });
+
+    it("should return the raw unformatted value from getValue() even when formatter is active", function () {
+      return asyncRun(function () {
+        tester.widget.data.formatterApi = formatterApi;
+        tester.dataUpdate({
+          "value": "World"
+        });
+      }).then(function () {
+        const control = element.querySelector(".u-control");
+        assert.equal(control.textContent, "F:World", "Control should display the formatted value.");
+        assert.equal(tester.widget.getValue(), "World", "getValue() should return the raw unformatted value.");
+      });
+    });
+
+  });
+
   describe("Reset all properties", function () {
     it("reset all properties", function () {
       try {

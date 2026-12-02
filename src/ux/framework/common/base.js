@@ -199,6 +199,30 @@ export class Base {
   }
 
   /**
+   * Formats a value using the provided formatter API and updates error properties on the widget.
+   * @param {Widget} widgetInstance - The widget instance to update with error properties.
+   * @param {{ format?: (value: any) => any } | null | undefined} formatterApi - The optional formatter API.
+   * @param {any} value - The value to format.
+   * @returns {any} The formatted value, or the original value if an error occurs during formatting.
+   */
+  formatValue(widgetInstance, formatterApi, value) {
+    try {
+      if (!formatterApi || typeof formatterApi.format !== "function") {
+        this.setErrorProperties(widgetInstance, "format-error");
+        return value;
+      }
+      const formattedValue = formatterApi.format(value);
+      // On SUCCESS: clear previous error
+      this.setErrorProperties(widgetInstance, "format-error");
+      return formattedValue;
+    } catch {
+      // On FAILURE: set the error message
+      this.setErrorProperties(widgetInstance, "format-error", Base.formatErrorMessage);
+      return value;
+    }
+  }
+
+  /**
    * Returns the valrep-item for the provided value
    * @param {Array<object>} valrep
    * @param {any} value

@@ -107,20 +107,43 @@ export class AttributeBase extends WorkerBase {
   }
 
   /**
-   * Returns the (field) value back to Uniface.
-   * @returns {any}
+   * Determines whether formatting should be applied, as decided by the shouldApplyFormatter(properties)
+   * method of the widget class.
+   * @param {Widget} widgetInstance - The widget instance containing the formatter configuration.
+   * @returns {boolean} True if formatting should be applied, false otherwise.
+   */
+  useFormatting(widgetInstance) {
+    // Only the Uniface "value" property is ever formatted; other attribute workers share the widget class.
+    return this.propId === "value" && this.widgetClass.shouldApplyFormatter(widgetInstance.data);
+  }
+
+  /**
+   * Retrieves the attribute value from the widget element and deformats it if a formatter is configured.
+   * If a formatter's parse function is available and applicable, it converts the display value back to its raw format.
+   * @param {Widget} widgetInstance - The widget instance containing the element and formatter configuration.
+   * @returns {any} The raw attribute value (deformatted if applicable), or undefined if no attribute name is configured.
    */
   getValue(widgetInstance) {
     this.log("getValue", {
       "widgetInstance": widgetInstance.getTraceDescription(),
       "attrName": this.attrName
     });
-    let value = null;
-    if (this.attrName) {
-      let element = this.getElement(widgetInstance);
-      value = element[this.attrName];
-      return value;
+
+    if (!this.attrName) {
+      return;
     }
+
+    const element = this.getElement(widgetInstance);
+    const value = element[this.attrName];
+
+    if (this.useFormatting(widgetInstance)) {
+      // Deformat display value back to raw value before returning to Uniface.
+      const formatterApi = widgetInstance?.data?.formatterApi;
+      if (formatterApi && typeof formatterApi.parse === "function") {
+        return formatterApi.parse(value);
+      }
+    }
+    return value;
   }
 
   /**
@@ -144,18 +167,42 @@ export class AttributeBase extends WorkerBase {
   }
 
   /**
-   * Adds an event handler to the specified event type on the element.
-   * This method is typically used to handle user interactions by registering a callback
-   * that will be invoked when the defined event occurs.
-   * @param {Widget} widgetInstance
-   * @returns {Array<object>}
+   * Handles user interaction when the attribute value changes.
+   * Determines whether to apply formatting based on configuration and triggers formatting if applicable.
+   * @param {Event} _event - The change event from the element.
+   * @param {Widget} widgetInstance - The widget instance containing the element and formatter configuration.
+   */
+  handleChange(_event, widgetInstance) {
+    if (this.useFormatting(widgetInstance)) {
+      const formatterApi = widgetInstance?.data?.formatterApi;
+      if (formatterApi && typeof formatterApi.format === "function") {
+        let element = this.getElement(widgetInstance);
+        let value = null;
+        if(this.attrName === "value") {
+          value = element[this.attrName];
+        }
+        // onChange: locale short → wire → format → DIS display.
+        value = this.formatValue(widgetInstance, formatterApi, formatterApi.parse(value));
+        this.setHtmlAttribute(element, value);
+      }
+    }
+  }
+
+  /**
+   * Creates event handler configuration for value change notifications.
+   * Builds and returns an array containing a handler that will be invoked when the attribute value changes.
+   * @param {Widget} widgetInstance - The widget instance containing the element to monitor.
+   * @returns {Array<object>} An array containing a single event handler configuration object with element, event name, and handler.
    */
   getValueUpdaters(widgetInstance) {
     this.log("getValueUpdaters", { "widgetInstance": widgetInstance.getTraceDescription() });
-    let updaters = [];
+    const updaters = [];
     updaters.push({
       "element": this.getElement(widgetInstance),
-      "event_name": this.valueChangedEventName || ""
+      "event_name": this.valueChangedEventName || "",
+      "handler": (event) => {
+        this.handleChange(event, widgetInstance);
+      }
     });
     return updaters;
   }

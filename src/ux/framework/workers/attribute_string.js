@@ -17,7 +17,8 @@ export class AttributeString extends AttributeBase {
 
   /**
    * Refreshes the widget based on properties.
-   * @param {Widget} widgetInstance
+   * Updates the HTML attribute with the current value, applying formatting if configured.
+   * @param {Widget} widgetInstance - The widget instance containing the element and data.
    */
   refresh(widgetInstance) {
     this.log("refresh", {
@@ -25,8 +26,17 @@ export class AttributeString extends AttributeBase {
       "attrName": this.attrName
     });
     super.refresh(widgetInstance);
-    let element = this.getElement(widgetInstance);
+
+    const element = this.getElement(widgetInstance);
     let value = this.getNode(widgetInstance.data, this.propId);
+
+    // Apply formatting if enabled for this widget/property.
+    if (this.useFormatting(widgetInstance)) {
+      const formatterApi = widgetInstance?.data?.formatterApi;
+      value = this.formatValue(widgetInstance, formatterApi, value);
+    }
+
     this.setHtmlAttribute(element, value);
   }
+
 }

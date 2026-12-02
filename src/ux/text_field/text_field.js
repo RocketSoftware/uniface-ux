@@ -43,6 +43,18 @@ export class TextField extends Widget {
   static triggers = {};
 
   /**
+   * Determines whether to apply locale-aware formatting for the given text field type.
+   * Only "text" type fields use the formatter; other types use their own native handling.
+   * @static
+   * @param {UData} properties
+   * @returns {boolean}
+   */
+  static shouldApplyFormatter(properties) {
+    const type = String(this.getNode(properties, "html:type") || "").trim().toLowerCase();
+    return type === "text";
+  }
+
+  /**
    * Private Worker: This is a specialized worker that updates the `readonly` and `disabled`
    * attributes on an HTML element.
    * In addition to setting these attributes, it performs a validity check during the UI blocked phase
@@ -199,6 +211,49 @@ export class TextField extends Widget {
   };
 
   /**
+  * Private Worker: Applies a formatter-derived placeholder when show-input-hint is as-placeholder and no explicit
+   * placeholder is provided and the current type opts into formatting.
+   * Must appear in static structure AFTER AttributeString("html:placeholder").
+   * @extends {WorkerBase}
+   */
+  static AttributePlaceholderFormatter = class extends WorkerBase {
+
+    /**
+     * @param {typeof Widget} widgetClass
+     */
+    constructor(widgetClass) {
+      super(widgetClass);
+      this.registerSetter(widgetClass, "html:placeholder", this);
+      this.registerSetter(widgetClass, "html:type", this);
+      this.registerSetter(widgetClass, "show-input-hint", this);
+    }
+
+    /**
+     * @param {Widget} widgetInstance
+     */
+    refresh(widgetInstance) {
+      this.log("refresh", { "widgetInstance": widgetInstance.getTraceDescription() });
+
+      const data = widgetInstance.data;
+      const placeholder = this.getNode(data, "html:placeholder");
+      const isEmptyObject = placeholder && typeof placeholder === "object" && Object.keys(placeholder).length === 0;
+      // Explicit placeholder is honored by AttributeString("html:placeholder"); nothing to do here.
+      if (placeholder !== undefined && !isEmptyObject) {
+        return;
+      }
+      const element = this.getElement(widgetInstance);
+      const formatterApi = data.formatterApi;
+      const showInputHint = this.getNode(data, "show-input-hint");
+      if (showInputHint === "as-placeholder" && TextField.shouldApplyFormatter(data) && formatterApi && typeof formatterApi.getInputFormat === "function") {
+        element.setAttribute("placeholder", formatterApi.getInputFormat());
+      } else if (showInputHint === "none") {
+        // Remove any stale formatter hint when the property or input type changes.
+        element.removeAttribute("placeholder");
+      }
+    }
+  };
+
+  /**
    * Widget Definition.
    */
   // prettier-ignore
@@ -210,7 +265,11 @@ export class TextField extends Widget {
     new AttributeSlot(this),
     new AttributeString(this, "html:size", "size", "20", true),
     new AttributeString(this, "html:pattern", "pattern", undefined),
+    // AttributePlaceholderFormatter must come AFTER AttributeString("html:placeholder")
+    // so the explicit value is written first and the formatter default only fills the gap.
     new AttributeString(this, "html:placeholder", "placeholder", undefined),
+    new AttributeChoice(this, "show-input-hint", "", ["none", "as-placeholder"], "as-placeholder"),
+    new this.AttributePlaceholderFormatter(this),
     new AttributeNumber(this, "html:tabindex", "tabIndex", -1, null, 0),
     new AttributeChoice(this, "html:appearance", "appearance", ["outline", "filled"], "outline"),
     new this.AttributeProxyGuard(this, "html:type", "value"),
@@ -250,16 +309,19 @@ export class TextField extends Widget {
         this.elements.widget.enterKeyPressed = true;
       }
     });
+
     this.elements.widget.addEventListener("change", (event) => {
       if (this.elements.widget.enterKeyPressed) {
         event.stopPropagation();
         this.elements.widget.enterKeyPressed = false;
       }
     });
+
     // Dispatch change event when clicked on change button.
     this.elements.widget.querySelector(".u-sw-changebutton").addEventListener("click", () => {
       this.elements.widget.dispatchEvent(new window.Event("change", { "bubbles": false }));
     });
+
     return valueUpdaters;
   }
 
@@ -325,4 +387,3 @@ export class TextField extends Widget {
     return formattedValue;
   }
 }
-
