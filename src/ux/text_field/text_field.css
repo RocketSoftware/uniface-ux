@@ -36,17 +36,20 @@
 }
 
 /* Styling the border color (according to the fluent design system) when the widget is in an invalid state and has no focus. */
-.u-text-field.u-invalid:not(:focus)::part(root) {
+.u-text-field.u-invalid:not(:focus)::part(root),
+.u-text-field.u-format-invalid:not(:focus)::part(root) {
   border-color: var(--u-error-color);
 }
 
 /* Styling the border color when the widget is in an invalid state and has focus. */
-.u-text-field.u-invalid:focus-within::part(root) {
+.u-text-field.u-invalid:focus-within::part(root),
+.u-text-field.u-format-invalid:focus-within::part(root) {
   border-color: transparent;
 }
 
 /* Styling the error icon color (according to the fluent design system) when the widget is in an invalid state. */
-.u-text-field.u-invalid .u-error-icon {
+.u-text-field.u-invalid .u-error-icon,
+.u-text-field.u-format-invalid .u-error-icon {
   color: var(--u-error-color);
 }
 

@@ -39,6 +39,7 @@ export class Button extends Widget {
   /**
    * Private Worker: This worker creates and manages a `<span>` element styled with a provided CSS class and handles getting and setting the "value" property of the associated widget.
    * The text content of the span reflects the "value" property of the widget's data.
+   * Always shows formatted textformats while getValue() still returns raw data value.
    * @class ElementText
    * @extends {WorkerBase}
    */
@@ -69,11 +70,34 @@ export class Button extends Widget {
       return element;
     }
 
+    /**
+     * Formats a value using the provided formatter API.
+     * @param {Widget} _widgetInstance - The widget instance (not used for ElementText).
+     * @param {{ format?: (value: any) => any } | null | undefined} formatterApi - The optional formatter API.
+     * @param {any} value - The value to format.
+     * @returns {any} The formatted value, or the original value if an error occurs during formatting.
+     */
+    formatValue(_widgetInstance, formatterApi, value) {
+      try {
+        if (!formatterApi || typeof formatterApi.format !== "function") {
+          return value;
+        }
+        value = formatterApi.format(value);
+      } catch {
+        console.error(Button.formatErrorMessage);
+      }
+      return value;
+    }
+
     refresh(widgetInstance) {
       this.log("refresh", { "widgetInstance": widgetInstance.getTraceDescription() });
       super.refresh(widgetInstance);
       let element = this.getElement(widgetInstance);
       let text = this.getNode(widgetInstance.data, "value");
+      // Button shows formatted text, while getValue() still returns raw data value.
+      let formatterApi = widgetInstance?.data?.formatterApi;
+      text = this.formatValue(widgetInstance, formatterApi, text);
+
       if (text) {
         element.hidden = false;
         element.innerText = text;
@@ -83,6 +107,13 @@ export class Button extends Widget {
       }
     }
 
+    /**
+     * Returns the raw internal value without calling parse(),
+     * because button is a display-only widget — it never accepts user input
+     * that would need to be parsed back into an internal representation.
+     * @param {Widget} widgetInstance - The widget instance containing data and elements.
+     * @returns {string} The raw unformatted value from the widget data (no parse applied).
+     */
     getValue(widgetInstance) {
       this.log("getValue", { "widgetInstance": widgetInstance.getTraceDescription() });
       let text = this.getNode(widgetInstance.data, "value");

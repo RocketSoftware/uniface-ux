@@ -1133,12 +1133,13 @@
      * @param {object} [rawDefOverride] Forwarded to onConnect.
      * @param {object} [initialData] Property values to remember as the
      *   "initial" state for subsequent resetWidget() calls.
+     * @param {object} [dataObject] Property values to pass to dataInit().
      * @returns {object} The widget instance.
      */
-    dataInit(triggerMap, skeletonOrElement, rawDefOverride, initialData) {
+    dataInit(triggerMap, skeletonOrElement, rawDefOverride, initialData, dataObject = {}) {
       const widget = this.onConnect(skeletonOrElement, rawDefOverride);
       this.mapTriggers(triggerMap);
-      widget.dataInit();
+      widget.dataInit(dataObject);
       if (initialData) {
         this.initialValues = Object.assign({}, initialData);
       }
@@ -1153,8 +1154,8 @@
      * @param {object} [rawDefOverride] Forwarded to dataInit.
      * @returns {object} The fully initialised widget instance.
      */
-    createWidget(triggerMap, skeletonOrElement, rawDefOverride) {
-      const widget = this.dataInit(triggerMap, skeletonOrElement, rawDefOverride);
+    createWidget(triggerMap, skeletonOrElement, rawDefOverride, data, dataObject = {}) {
+      const widget = this.dataInit(triggerMap, skeletonOrElement, rawDefOverride, data, dataObject);
       let updaters = this.updaters;
       if (!this.updatersNotConnected && updaters !== undefined) {
         // Make sure we have an *array* of validators.

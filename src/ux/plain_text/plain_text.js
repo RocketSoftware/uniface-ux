@@ -77,9 +77,8 @@ export class PlainText extends Widget {
     }
 
     /**
-     * Format the text according to the specified format.
-     * If the `valrep` object does not match the expected value, a format error is shown.
-     * @param {Widget} widgetInstance
+     * Formats and renders the widget value as plain text or HTML based on the plaintext-format setting.
+     * @param {Widget} widgetInstance - The widget instance containing data and elements
      */
     setTextAsPlaintextFormat(widgetInstance) {
       let value = this.getNode(widgetInstance.data, "value");
@@ -88,13 +87,23 @@ export class PlainText extends Widget {
       const element = this.getElement(widgetInstance);
       element.innerHTML = "";
 
-      // Convert value to string if it's not a string already.
+      // Convert to string if not already, but keep original value type for valrep matching.
       value = typeof value !== "string" ? value?.toString() : value;
-
       const matchedValrepObj = valrep?.find((valrepObj) => valrepObj.value === value);
 
+      // Normalize empty/falsy values to empty string.
       if (!value) {
         value = "";
+      }
+
+      // Apply value formatting before plaintext-format rendering.
+      let formatterApi = widgetInstance?.data?.formatterApi;
+      value = this.formatValue(widgetInstance, formatterApi, value);
+      // If formatting failed, display the (unformatted) value as plain text and exit
+      // without further validation or format-based rendering logic.
+      if (this.toBoolean(this.getNode(widgetInstance.data, "format-error"))) {
+        this.renderInvalidPlainTextFormat(plainTextFormat, value, element);
+        return;
       }
 
       // Handle format errors.
@@ -258,6 +267,13 @@ export class PlainText extends Widget {
       this.setTextAsPlaintextFormat(widgetInstance);
     }
 
+    /**
+     * Returns the raw internal value without calling parse(),
+     * because PlainText is a display-only widget — it never accepts user input
+     * that would need to be parsed back into an internal representation.
+     * @param {Widget} widgetInstance - The widget instance containing data and elements.
+     * @returns {string} The raw unformatted value from the widget data (no parse applied).
+     */
     getValue(widgetInstance) {
       this.log("getValue", { "widgetInstance": widgetInstance.getTraceDescription() });
       let text = this.getNode(widgetInstance.data, "value");

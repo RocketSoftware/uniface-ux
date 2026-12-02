@@ -66,6 +66,13 @@
     };
   }
 
+  function createFormatterApi() {
+    return {
+      "format": sinon.stub(),
+      "parse": sinon.stub()
+    };
+  }
+
   describe("Button", function () {
 
     beforeEach(function () {
@@ -386,6 +393,30 @@
         expect(span.innerHTML, "innerHTML should contain HTML-escaped characters, not a raw script tag.").to.not.include("<script>");
       });
 
+      it("should call format() with the data value", function () {
+        const formatterApi = createFormatterApi();
+        const instance = createMockWidgetInstance({
+          "value": "Click Me",
+          "formatterApi": formatterApi
+        });
+
+        worker.refresh(instance);
+
+        expect(formatterApi.format.calledOnce, "format() should be called once.").to.be.true;
+        expect(formatterApi.format.calledWith("Click Me"), "format() should be called with the raw value.").to.be.true;
+      });
+
+      it("should not call format() when formatterApi is missing", function () {
+        const instance = createMockWidgetInstance({
+          "value": "Click Me"
+        });
+
+        worker.refresh(instance);
+
+        const span = instance.elements.widget.querySelector(".u-text");
+        expect(span.innerText, "Raw value should display when formatterApi is missing.").to.equal("Click Me");
+      });
+
     });
 
     describe("ElementText getValue()", function () {
@@ -417,6 +448,16 @@
         const instance = createMockWidgetInstance({ "value": "" });
         const result = worker.getValue(instance);
         expect(result, "getValue() should return an empty string.").to.equal("");
+      });
+
+      it("should not call parse()", function () {
+        const formatterApi = createFormatterApi();
+        const instance = createMockWidgetInstance({
+          "value": "Submit",
+          "formatterApi": formatterApi
+        });
+        worker.getValue(instance);
+        expect(formatterApi.parse.called, "parse() should not be called.").to.be.false;
       });
 
     });

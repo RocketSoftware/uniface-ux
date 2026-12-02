@@ -1169,4 +1169,83 @@
       });
     });
   });
+
+  describe("Formatting and deformatting value via formatterApi", function () {
+    let element, widget;
+
+    const formatterApi = {
+      "format": function (value) {
+        return "F:" + value;
+      },
+      "parse": function (value) {
+        return value.replace(/^F:/, "");
+      }
+    };
+
+    before(function () {
+      tester.createWidget(null, null, null, null, { "getFormatter": () => formatterApi });
+      element = tester.element;
+      widget = tester.widget;
+    });
+
+    it("should display formatted value in the span when formatter is provided", function () {
+      return asyncRun(function () {
+        tester.dataUpdate({
+          "value": "Click Me"
+        });
+      }).then(function () {
+        const textSpan = element.querySelector("span.u-text");
+        expect(textSpan.innerText, "Span should show the formatted value.").to.equal("F:Click Me");
+      });
+    });
+
+    it("should display raw value when formatterApi is not set", function () {
+      return asyncRun(function () {
+        widget.data.formatterApi = null;
+        tester.dataUpdate({
+          "value": "Click Me"
+        });
+      }).then(function () {
+        const textSpan = element.querySelector("span.u-text");
+        expect(textSpan.innerText, "Span should show the raw value when no formatter is available.").to.equal("Click Me");
+      });
+    });
+
+    it("should keep raw value and log an error when formatter throws", function () {
+      const errorSpy = sinon.spy(console, "error");
+      return asyncRun(function () {
+        widget.data.formatterApi = {
+          "format": function () {
+            throw new Error("Format failed");
+          },
+          "parse": function (value) {
+            return value;
+          }
+        };
+        tester.dataUpdate({
+          "value": "Submit"
+        });
+      }).then(function () {
+        const textSpan = element.querySelector("span.u-text");
+        expect(textSpan.innerText, "Span should keep raw value when formatter throws.").to.equal("Submit");
+        expect(errorSpy.calledOnce, "console.error should be called once for formatter error.").to.be.true;
+        expect(errorSpy.firstCall.args[0], "console.error should receive the format error message.").to.equal("ERROR: Internal value cannot be represented by control. Either correct value or contact your system administrator.");
+        errorSpy.restore();
+      });
+    });
+
+    it("should return the raw unformatted value from getValue() even when formatter is active", function () {
+      return asyncRun(function () {
+        widget.data.formatterApi = formatterApi;
+        tester.dataUpdate({
+          "value": "Submit"
+        });
+      }).then(function () {
+        const textSpan = element.querySelector("span.u-text");
+        expect(textSpan.innerText, "Span should display the formatted value.").to.equal("F:Submit");
+        expect(widget.getValue(), "getValue() should return the raw value, not formatted.").to.equal("Submit");
+      });
+    });
+
+  });
 })();

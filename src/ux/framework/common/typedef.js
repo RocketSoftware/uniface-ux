@@ -25,6 +25,13 @@
  *  @property {function(object): void} setOccurrenceProperties - Sets occurrence properties.
  *  @property {function(): Array<UObjectDefinition>} getChildDefinitions - Returns array of child object definitions.
  *
+ * @typedef {object} UFormatterApi
+ *  @property {function(any): any} format - Returns locale-formatted display value.
+ *  @property {function(any): any} parse - Returns raw value from locale-formatted display value.
+ *
+ * @typedef {object} UDataDefinition
+ *  @property {function(): UFormatterApi | null} [getFormatter] - Returns format/parse API for the field.
+ *
  * @typedef {object} Updater
  *  @property {Element} element
  *  @property {Event} event_name
