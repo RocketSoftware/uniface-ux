@@ -1,24 +1,17 @@
 # RELEASE NOTE - Uniface UX
 
-## Release 10.4.04.006
+## Release 10.4.04.008
 
-- Uniface release: 10.4.04.006
+- Uniface release: 10.4.04.008
 - UX Interface Version: 2
 
 ### Features
 
-- `UX-Widgets`:
-  - A `formatting` is now available to all field level UX widgets when a valid data type is set and client-side formatting is not suppressed.
-
-- `uxButton`, `uxPlainText`, `uxTextField`:
-  - The widget displays the formatted value when a `formatting` is available. If formatting fails, the raw value is shown and a format error is applied (for `uxButton`, the error is logged to the console).
-
-- `uxTextField`:
-  - The new `show-input-hint` property controls whether the expected input format is shown as a placeholder. It can be set to `as-placeholder` (default) or `none`. A placeholder that is set explicitly always takes precedence.
-
-### Bug Fixes
-
-- `UX-Widgets`:
-  - Updated documentation links in all widget README files to point to the latest Uniface documentation.
+- `uxDataGrid`:
+  - The `detail` trigger is available at occurrence level. It fires when the user clicks a row or one of its cells, or presses Enter on a row.
+  - The new `focus-mode` property controls keyboard navigation. It can be set to `cell` (default), where every cell is a navigation stop, or `composite`, where the row is the first stop and its cells are reached with the Right arrow.
+  - Keyboard navigation is extended with Tab, Page Up and Page Down, Home and End, Escape, and right-to-left support.
+  - A row can be marked as active by setting the occurrence property `class:u-active`. An active row shows an accent bar and a background tint, and has `aria-current="true"`.
+  - Rows show a hover tint and a focus ring.
 
 For older releases, see [CHANGELOG.md](CHANGELOG.md)

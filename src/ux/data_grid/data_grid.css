@@ -8,6 +8,23 @@
   flex-direction: column;
   width: -webkit-fill-available;
   min-height: 10em;
+  /* Active row tints at rest and on hover. Light mode values; the dark mode values are set below. */
+  --u-datagrid-active-row-bg: #E8F0FE;
+  --u-datagrid-active-row-hover-bg: #CDE0F7;
+}
+
+/* Dark mode overrides - dark mode. */
+:root[data-u-color-mode="dark" i] .u-datagrid-container {
+  --u-datagrid-active-row-bg: #1A2D4D;
+  --u-datagrid-active-row-hover-bg: #223F62;
+}
+
+/* Dark mode overrides - auto mode (only when system prefers dark). */
+@media (prefers-color-scheme: dark) {
+  :root[data-u-color-mode="auto" i] .u-datagrid-container {
+    --u-datagrid-active-row-bg: #1A2D4D;
+    --u-datagrid-active-row-hover-bg: #223F62;
+  }
 }
 
 .u-datagrid-container.u-hidden {
@@ -186,4 +203,57 @@
 .u-datagrid-container .u-datagrid-content-cell.u-invalid .u-error-icon,
 .u-datagrid-container .u-datagrid-content-cell.u-format-invalid .u-error-icon {
   color: var(--u-error-color);
+}
+
+/* Row states: hover, active row and focus ring. */
+.u-datagrid-container .u-datagrid-header-row,
+.u-datagrid-container .u-datagrid-content-row {
+  border-inline-start: calc((var(--focus-stroke-width) * 1px) + 1px) solid transparent;
+}
+
+/* The header row reserves the space of the active bar; it is painted in the header colour so no gap shows. */
+.u-datagrid-container .u-datagrid-header-row {
+  border-inline-start-color: var(--neutral-layer-3);
+}
+
+/* Blocked (for example during a request): rows and header cells do not look interactive.
+   The header cell selector is specific enough to override the pointer cursor of sortable header cells. */
+.u-datagrid-container.u-blocked .u-datagrid-content-row,
+.u-datagrid-container .u-datagrid-content-row.u-blocked,
+.u-datagrid-container.u-blocked .u-datagrid-header-row,
+.u-datagrid-container.u-blocked .u-datagrid-header-row .u-datagrid-header-cell {
+  cursor: not-allowed;
+}
+
+/* The active row tint is derived from the theme accent, so it follows light and dark mode. */
+.u-datagrid-container .u-datagrid-content-row.u-active {
+  border-inline-start-color: var(--accent-fill-rest);
+  background-color: var(--u-datagrid-active-row-bg);
+}
+
+/* Hover feedback only for devices that can hover. On touch devices a tap leaves :hover on the tapped row.
+   The blocked rules come after the hover rules they reset: no feedback while blocked. */
+@media (hover: hover) {
+  .u-datagrid-container .u-datagrid-content-row:hover {
+    background-color: var(--neutral-fill-stealth-hover);
+  }
+
+  .u-datagrid-container.u-blocked .u-datagrid-content-row:hover,
+  .u-datagrid-container .u-datagrid-content-row.u-blocked:hover {
+    background-color: transparent;
+  }
+
+  .u-datagrid-container .u-datagrid-content-row.u-active:hover {
+    background-color: var(--u-datagrid-active-row-hover-bg);
+  }
+
+  .u-datagrid-container.u-blocked .u-datagrid-content-row.u-active:hover,
+  .u-datagrid-container .u-datagrid-content-row.u-active.u-blocked:hover {
+    background-color: var(--u-datagrid-active-row-bg);
+  }
+}
+
+.u-datagrid-container .u-datagrid-content-row:focus-visible {
+  outline: calc(var(--focus-stroke-width) * 1px) solid var(--focus-stroke-outer);
+  outline-offset: calc(var(--focus-stroke-width) * -1px);
 }
